@@ -21,32 +21,84 @@
 // rendu du parent : l'effet redémarrerait la partie. useEffectEvent donne une fonction stable qui
 // voit toujours la dernière version de onOver.
 
-import { useEffectEvent, useRef, useState } from 'react'
+
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { Game } from '../engine/game.ts'
 import type { GameState, Level, PlayerSetup } from '../engine/types.ts'
+import { createRenderer } from '../renderer.ts'
+import { bindKeyboard, ARROWS, WASD } from '../input.ts'
 
 type Props = {
-  readonly level: Level
-  readonly players: readonly PlayerSetup[]
-  readonly onOver: (final: GameState) => void
+    readonly level: Level
+    readonly players: readonly PlayerSetup[]
+    readonly onOver: (final: GameState) => void
 }
 
 export function GameScene({ level, players, onOver }: Props) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [scores] = useState<Readonly<Record<string, number>>>({})
-  const handleOver = useEffectEvent((final: GameState) => onOver(final))
-  void handleOver // à utiliser dans l'effet
+    const canvasRef = useRef<HTMLCanvasElement>(null)
+    const [scores, setScores] = useState<Readonly<Record<string, number>>>({})
 
-  return (
-    <section className="panel">
-      <div className="row">
-        {players.map((p) => (
-          <score-board key={p.id} value={scores[p.id] ?? 0} label={p.name} style={{ color: p.color }} />
-        ))}
-        <span className="muted" style={{ marginLeft: 'auto' }}>
-          À faire (S6) : niveau « {level.name} », {players.length} joueur(s)
-        </span>
-      </div>
-      <canvas ref={canvasRef} width={600} height={440} />
-    </section>
-  )
+    const handleOver = useEffectEvent((final: GameState) => onOver(final))
+
+    useEffect(() => {
+        // 1. On récupère le canvas
+        const canvas = canvasRef.current
+        if (canvas === null) return
+
+        // 2. On crée le moteur et le renderer
+        const game = new Game(level, players)
+        const draw = createRenderer(canvas, game.snapshot)
+
+        draw(game.snapshot)
+
+        // 3. On écoute les événements du jeu
+        const cleanups = [
+            game.events.on('tick', draw),
+
+            game.events.on('score', ({ playerId, score }) => {
+                setScores((s) => ({ ...s, [playerId]: score }))
+            }),
+
+            game.events.on('over', handleOver),
+        ]
+
+        // 4. On branche les commandes clavier
+        if (players[0] !== undefined) {
+            cleanups.push(bindKeyboard(game, players[0].id, ARROWS))
+        }
+
+        if (players[1] !== undefined) {
+            cleanups.push(bindKeyboard(game, players[1].id, WASD))
+        }
+
+        // 5. On démarre la partie
+        game.start()
+
+        // 6. Nettoyage à la fermeture du composant
+        return () => {
+            game.stop()
+            cleanups.forEach((cleanup) => cleanup())
+        }
+    }, [level, players])
+
+    return (
+        <section className="panel">
+            <div className="row">
+                {players.map((p) => (
+                    <score-board
+                        key={p.id}
+                        value={scores[p.id] ?? 0}
+                        label={p.name}
+                        style={{ color: p.color }}
+                    />
+                ))}
+                <span className="muted" style={{ marginLeft: 'auto' }}>
+                    Niveau « {level.name} » — {players.length} joueur(s)
+                </span>
+            </div>
+
+            <canvas ref={canvasRef} width={600} height={440} />
+        </section>
+    )
 }
+

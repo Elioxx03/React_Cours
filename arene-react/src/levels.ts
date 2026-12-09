@@ -55,6 +55,19 @@ export async function loadLevelIndex(): Promise<LevelEntry[]> {
  * Rejette si le fichier manque (`Niveau x : HTTP 404`) ou n'a pas la bonne forme (`Niveau x : format invalide`).
  * Modèle : loadLevelIndex juste au-dessus. Les tests de levels.test.ts vérifient les trois cas.
  */
+
 export async function loadLevel(file: string): Promise<Level> {
-  throw new Error(`TODO : loadLevel(${file}) n'est pas encore implémentée`)
+    const response = await fetch(`${BASE}${file}`)
+
+    if (!response.ok) {
+        throw new Error(`Niveau ${file} : HTTP ${response.status}`)
+    }
+
+    const data: unknown = await response.json()
+
+    if (!isLevel(data)) {
+        throw new Error(`Niveau ${file} : format invalide`)
+    }
+
+    return data
 }
