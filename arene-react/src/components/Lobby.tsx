@@ -21,20 +21,93 @@
 //
 // Rappel : jamais players.push(...) : la liste est readonly, et de toute façon c'est le parent qui la modifie.
 
+
+import { useState } from 'react'
 import type { PlayerDraft } from '../state/session.ts'
 
 type Props = {
-  readonly players: readonly PlayerDraft[]
-  readonly onAdd: (name: string, color: string) => void
-  readonly onRemove: (id: string) => void
-  readonly onToggleReady: (id: string) => void
+    readonly players: readonly PlayerDraft[]
+    readonly onAdd: (name: string, color: string) => void
+    readonly onRemove: (id: string) => void
+    readonly onToggleReady: (id: string) => void
 }
 
-export function Lobby({ players }: Props) {
-  return (
-    <section className="panel">
-      <h2>Joueurs</h2>
-      <p className="muted">À faire (S5) : {players.length} joueur(s) dans la session, à afficher ici.</p>
-    </section>
-  )
+const MAX_PLAYERS = 2
+
+export function Lobby({ players, onAdd, onRemove, onToggleReady }: Props) {
+    const [name, setName] = useState('')
+    const [color, setColor] = useState('#61dafb')
+
+    const isFull = players.length >= MAX_PLAYERS
+
+    function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+        e.preventDefault()
+
+        if (name.trim() === '' || isFull) return
+
+        onAdd(name.trim(), color)
+        setName('')
+    }
+
+    return (
+        <section className="panel">
+            <h2>Joueurs</h2>
+
+            <ul>
+                {players.map((player) => (
+                    <li key={player.id}>
+                        <span
+                            className="swatch"
+                            style={{ backgroundColor: player.color }}
+                        />
+
+                        <span>{player.name}</span>
+
+                        <button
+                            type="button"
+                            onClick={() => onToggleReady(player.id)}
+                        >
+                            {player.ready ? 'Prêt ✓' : 'Pas prêt'}
+                        </button>
+
+                        <button
+                            type="button"
+                            aria-label={`Retirer ${player.name}`}
+                            onClick={() => onRemove(player.id)}
+                        >
+                            ×
+                        </button>
+                    </li>
+                ))}
+            </ul>
+
+            <form onSubmit={handleSubmit}>
+                <input
+                    type="text"
+                    placeholder="Pseudo"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    disabled={isFull}
+                />
+
+                <input
+                    type="color"
+                    value={color}
+                    onChange={(e) => setColor(e.target.value)}
+                    disabled={isFull}
+                />
+
+                <button type="submit" disabled={isFull}>
+                    Ajouter
+                </button>
+            </form>
+
+            {isFull && (
+                <p className="muted">
+                    2 joueurs maximum (flèches et ZQSD)
+                </p>
+            )}
+        </section>
+    )
 }
+
