@@ -20,4 +20,8 @@ export class ScoreBoard extends HTMLElement {
         const value = this.value
         this.textContent = `${label} : ${value}`
     }
+
+    connectedCallback() {
+        this.render()
+    }
 }

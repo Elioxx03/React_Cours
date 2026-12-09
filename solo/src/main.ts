@@ -26,12 +26,13 @@ game.events.on('start', () => {
   message.textContent = 'Flèches ou ZQSD pour tourner'
 })
 game.events.on('score', ({ score: value }) => {
-  score.value = value
-  timer?.stop()
+    score.value = value
 })
+
 game.events.on('over', (state) => {
-  const [player] = state.players
-  message.textContent = `Perdu avec ${player.score} cible(s). Espace pour rejouer.`
+    timer?.stop()
+    const [player] = state.players
+    message.textContent = `Perdu avec ${player.score} cible(s). Espace pour rejouer.`
 })
 
 window.addEventListener('keydown', (event) => {
