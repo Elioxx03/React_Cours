@@ -29,43 +29,70 @@ export function useWebSocket(onMessage: (message: ServerMessage) => void) {
   //      sinon handleMessage(message) ; onclose → setStatus('closed'), socketRef.current = null ; onerror → socket.close().
   //   3. Nettoyage : fermer la connexion au démontage (et ne pas se reconnecter dans ce cas).
   //   4. S8 : à la fermeture non voulue, réessayer après 1 s, 2 s, 4 s… (max 8 s) ; remettre le compteur à 0 à l'ouverture.
-  useEffect(() => {
-    const socket = new WebSocket(socketUrl())
+useEffect(() => {
+  let attempt = 0
+  let closedByUs = false
+  let retryTimer: ReturnType<typeof setTimeout> | null = null
 
+  function connect() {
+    if (closedByUs) return
+
+    setStatus('connecting')
+
+    const socket = new WebSocket(socketUrl())
     socketRef.current = socket
 
     socket.onopen = () => {
-      setStatus('open') 
-       console.log ("Je suis ouvert");
+      setStatus('open')
+      attempt = 0
+      console.log('Je suis ouvert')
     }
 
     socket.onmessage = (event) => {
-     const message = parseServerMessage(event.data)
-    console.log ("Je suis un message");
+      const message = parseServerMessage(event.data)
+      console.log('Je suis un message')
 
-     if (message === null) 
-     return
+      if (message === null) {
+        console.warn('Message invalide')
+        return
+      }
 
-     handleMessage(message);
+      handleMessage(message)
     }
 
     socket.onclose = () => {
-      
-      if(socketRef.current === socket){
-        setStatus('closed')
-        socketRef.current = null;
-      }
+      if (socketRef.current !== socket) return
+
+      setStatus('closed')
+      socketRef.current = null
+
+      if (closedByUs) return
+
+      retryTimer = setTimeout(
+        connect,
+        Math.min(1000 * 2 ** attempt++, 8000)
+      )
     }
+
     socket.onerror = () => {
-       console.log ("Je suis une erreur");
-      socket.close();
+      console.log('Je suis une erreur')
+      socket.close()
     }
-    return () => {
-       console.log ("Fin de journée");
-      socket.close();
+  }
+
+  connect()
+
+  return () => {
+    closedByUs = true
+
+    if (retryTimer !== null) {
+      clearTimeout(retryTimer)
     }
-   
-  }, [])
+
+    socketRef.current?.close()
+    socketRef.current = null
+  }
+}, [])
 
   const send = useCallback((message: ClientMessage): void => {
     const socket = socketRef.current

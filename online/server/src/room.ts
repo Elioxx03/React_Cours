@@ -96,10 +96,18 @@ export class Room {
        // return void todo('chat', member, message, this.now)
       case 'ready':
         // ACTIVITÉ S8 : mettre member.ready à jour puis rediffuser la présence
-        return void todo('ready', member, message)
-      case 'cursor':
-        // ACTIVITÉ S8 : mémoriser { x, y } dans member.cursor puis rediffuser la présence
-        return //void todo('cursor', member, message)
+        member.ready = message.ready;
+        this.broadcastPresence()
+        return; 
+      
+        case 'cursor':
+        member.cursor = {
+          x: message.x,
+          y: message.y,
+        }
+         this.broadcastPresence()
+        return 
+
       case 'start':
         // ACTIVITÉ S9 :
         //   - si `id` n'est pas l'hôte (this.hostId) : sendTo(id, { type: 'error', message: "Seul l'hôte peut lancer la partie" })
