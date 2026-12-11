@@ -1,0 +1,19 @@
+{
+  "name": "arene-online",
+  "private": true,
+  "version": "0.4.0",
+  "type": "module",
+  "workspaces": ["client", "server"],
+  "scripts": {
+    "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "build": "npm run build -w client",
+    "start": "npm start -w server",
+    "test": "vitest run",
+    "typecheck": "tsc -p shared && tsc -p server && tsc -p client"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.2",
+    "vitest": "^5.0.1"
+  }
+}
