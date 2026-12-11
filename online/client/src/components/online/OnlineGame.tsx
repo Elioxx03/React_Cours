@@ -1,7 +1,7 @@
 // La partie en ligne : le serveur envoie l'état, on le dessine ; on envoie nos virages.
 // Aucune règle du jeu ne tourne ici : le client est un écran et un clavier.
 
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { Direction, GameState } from '../../../../shared/src/engine/types.ts'
 import { ARROWS, WASD, bindKeyboard } from '../../input.ts'
 import { createRenderer } from '../../renderer.ts'
@@ -11,6 +11,28 @@ type Props = { readonly state: GameState; readonly you: string | null; readonly 
 export function OnlineGame({ state, you, onTurn }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const drawRef = useRef<((state: GameState) => void) | null>(null)
+
+  useEffect(() => {
+  const canvas = canvasRef.current
+
+  if (canvas === null) return
+
+  drawRef.current = createRenderer(canvas, state)
+  drawRef.current(state)
+
+}, [state.level])
+
+  useEffect(() => {
+    drawRef.current?.(state)
+}, [state])
+
+useEffect(() => {
+  const a = bindKeyboard(onTurn, ARROWS)
+
+  return () => {
+    a()
+  }
+}, [onTurn])
 
   // ACTIVITÉ S9 :
   //   1. Un effet dépendant de [state.level] : créer le renderer (createRenderer(canvas, state)) dans drawRef.current
