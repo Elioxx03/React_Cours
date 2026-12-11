@@ -30,10 +30,36 @@ export function useWebSocket(onMessage: (message: ServerMessage) => void) {
   //   3. Nettoyage : fermer la connexion au démontage (et ne pas se reconnecter dans ce cas).
   //   4. S8 : à la fermeture non voulue, réessayer après 1 s, 2 s, 4 s… (max 8 s) ; remettre le compteur à 0 à l'ouverture.
   useEffect(() => {
-    setStatus('closed')
-    void handleMessage
-    void parseServerMessage
-    return () => {}
+    const socket = new WebSocket(socketUrl())
+
+    socketRef.current = socket
+
+    socket.onopen = () => {
+      setStatus('open') 
+    }
+
+    socket.onmessage = (event) => {
+     const message = parseServerMessage(event.data)
+     if (message === null) 
+     return
+
+     handleMessage(message);
+    }
+
+    socket.onclose = () => {
+      setStatus('closed')
+
+      socketRef.current = null;
+    }
+
+    socket.onerror = () => {
+      socket.close();
+    }
+
+    return () => {
+      socket.close();
+    }
+   
   }, [])
 
   const send = useCallback((message: ClientMessage): void => {

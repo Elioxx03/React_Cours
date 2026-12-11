@@ -87,9 +87,13 @@ export class Room {
       case 'join':
         return // déjà traité par le serveur avant d'arriver ici
       case 'chat':
+                this.broadcast({
+          type: 'chat',
+          line : { from : member.id,   name : member.name,  text : message.text,   at : this.now(),}   })
+            return; 
         // ACTIVITÉ S7 : diffuser à tous { type: 'chat', line: { from, name, text, at: this.now() } }
         // Indice : this.broadcast(...) ; le nom est celui du membre, pas du message.
-        return void todo('chat', member, message, this.now)
+       // return void todo('chat', member, message, this.now)
       case 'ready':
         // ACTIVITÉ S8 : mettre member.ready à jour puis rediffuser la présence
         return void todo('ready', member, message)
