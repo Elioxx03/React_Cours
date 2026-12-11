@@ -36,10 +36,13 @@ export function useWebSocket(onMessage: (message: ServerMessage) => void) {
 
     socket.onopen = () => {
       setStatus('open') 
+       console.log ("Je suis ouvert");
     }
 
     socket.onmessage = (event) => {
      const message = parseServerMessage(event.data)
+    console.log ("Je suis un message");
+
      if (message === null) 
      return
 
@@ -47,16 +50,18 @@ export function useWebSocket(onMessage: (message: ServerMessage) => void) {
     }
 
     socket.onclose = () => {
-      setStatus('closed')
-
-      socketRef.current = null;
+      
+      if(socketRef.current === socket){
+        setStatus('closed')
+        socketRef.current = null;
+      }
     }
-
     socket.onerror = () => {
+       console.log ("Je suis une erreur");
       socket.close();
     }
-
     return () => {
+       console.log ("Fin de journée");
       socket.close();
     }
    

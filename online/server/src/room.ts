@@ -99,7 +99,7 @@ export class Room {
         return void todo('ready', member, message)
       case 'cursor':
         // ACTIVITÉ S8 : mémoriser { x, y } dans member.cursor puis rediffuser la présence
-        return void todo('cursor', member, message)
+        return //void todo('cursor', member, message)
       case 'start':
         // ACTIVITÉ S9 :
         //   - si `id` n'est pas l'hôte (this.hostId) : sendTo(id, { type: 'error', message: "Seul l'hôte peut lancer la partie" })
