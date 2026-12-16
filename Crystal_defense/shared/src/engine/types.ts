@@ -32,6 +32,13 @@ export type Player = PlayerSetup & {
 
 export type Status = 'idle' | 'running' | 'over'
 
+/** Le cristal que les joueurs doivent protéger. */
+export type Crystal = {
+  readonly position: Point
+  readonly hp: number
+  readonly maxHp: number
+}
+
 /** L'état complet d'une partie. Immuable : `step` renvoie un nouvel état. */
 export type GameState = {
   readonly level: Level
@@ -39,6 +46,7 @@ export type GameState = {
   readonly targets: readonly Point[]
   readonly tick: number
   readonly status: Status
+  readonly crystal: Crystal
 }
 
 /** Direction demandée par chaque joueur pour le prochain tick (clé = id du joueur). */

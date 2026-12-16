@@ -112,6 +112,15 @@ export function withTargets(state: GameState, random: () => number): GameState {
 
 /** Crée l'état de départ : chaque joueur sur son point de départ, aucune cible. */
 export function createState(level: Level, setups: readonly PlayerSetup[]): GameState {
+    const crystal = {
+  position: {
+    x: Math.floor(level.width / 2),
+    y: Math.floor(level.height / 2)
+  },
+  hp: 100,
+  maxHp: 100
+}
+
   const players = setups.map((setup, i): Player => {
     const spawn = level.spawns[i % level.spawns.length]
     return {
@@ -122,7 +131,7 @@ export function createState(level: Level, setups: readonly PlayerSetup[]): GameS
       score: 0,
     }
   })
-  return { level, players, targets: [], tick: 0, status: 'idle' }
+  return { level, players, targets: [],crystal, tick: 0, status: 'idle', }
 }
 
 /** Un tick complet : tous les joueurs avancent, les cibles mangées sont remplacées. */
