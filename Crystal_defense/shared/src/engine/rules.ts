@@ -50,11 +50,10 @@ export function inside(level: Level, p: Point): boolean {
   return p.x >= 0 && p.y >= 0 && p.x < level.width && p.y < level.height
 }
 
-/** Une case est libre si elle est dans la grille, hors des murs et hors de toutes les traces. */
+/** Une case est libre si elle est dans la grille et hors des murs. */
 export function isFree(state: GameState, p: Point): boolean {
   if (!inside(state.level, p)) return false
-  if (state.level.walls.some((w) => samePoint(w, p))) return false
-  return !state.players.some((player) => player.trail.some((t) => samePoint(t, p)))
+  return !state.level.walls.some((wall) => samePoint(wall, p))
 }
 
 /** Toutes les cases libres de la grille (hors cibles déjà posées). */
@@ -80,23 +79,28 @@ export function spawnTarget(state: GameState, random: () => number): GameState {
   return { ...state, targets: [...state.targets, cell] }
 }
 
-/**
- * Fait avancer un joueur d'une case.
- * 1. Si le joueur est mort, rien ne change.
- * 2. La direction demandée est prise en compte sauf si c'est un demi‑tour.
- * 3. La tête avance ; si la case n'est pas libre, le joueur meurt.
- * 4. Si la case contient une cible, le score augmente.
- * 5. La trace garde au plus BASE_LENGTH + score cases.
- */
-export function movePlayer(state: GameState, player: Player, wanted: Direction | undefined): Player {
-  if (!player.alive) return player
-  const direction = wanted !== undefined && wanted !== opposite(player.direction) ? wanted : player.direction
-  const head = nextHead(player.trail[0], direction)
-  if (!isFree(state, head)) return { ...player, direction, alive: false }
-  const ate = state.targets.some((t) => samePoint(t, head))
-  const score = ate ? player.score + 1 : player.score
-  const trail = [head, ...player.trail].slice(0, BASE_LENGTH + score)
-  return { ...player, direction, trail, score }
+
+/** Déplace un joueur d'une case si une direction est demandée. */
+export function movePlayer( /*PARTIE AVEC IA A EXPLIQUER DANS RAPPORT*/
+  state: GameState,
+  player: Player,
+  wanted: Direction | undefined
+): Player {
+  if (!player.alive || wanted === undefined) {
+    return player
+  }
+
+  const position = nextHead(player.position, wanted)
+
+  if (!inside(state.level, position)) {
+    return player
+  }
+
+  return {
+    ...player,
+    direction: wanted,
+    position
+  }
 }
 
 /** Complète les cibles jusqu'à TARGET_COUNT (sans faire avancer personne). */
@@ -125,8 +129,10 @@ export function createState(level: Level, setups: readonly PlayerSetup[]): GameS
     const spawn = level.spawns[i % level.spawns.length]
     return {
       ...setup,
+      hp : 100,
+      maxHp :100,
       direction: spawn.direction,
-      trail: [{ x: spawn.x, y: spawn.y }],
+      position: { x: spawn.x, y: spawn.y },
       alive: true,
       score: 0,
     }
@@ -134,24 +140,25 @@ export function createState(level: Level, setups: readonly PlayerSetup[]): GameS
   return { level, players, targets: [],crystal, tick: 0, status: 'idle', }
 }
 
-/** Un tick complet : tous les joueurs avancent, les cibles mangées sont remplacées. */
-export function step(state: GameState, inputs: Inputs, random: () => number): GameState {
-  if (state.status !== 'running') return state
 
-  const moved = state.players.map((p) => movePlayer(state, p, inputs[p.id]))
+/** Un tick complet : déplace les joueurs selon leurs commandes. */
+export function step(
+  state: GameState,
+  inputs: Inputs,
+  _random: () => number
+): GameState {
+  if (state.status !== 'running') {
+    return state
+  }
 
-  // Deux têtes sur la même case : les deux joueurs meurent.
-  const players = moved.map((p) => {
-    if (!p.alive) return p
-    const collision = moved.some((o) => o !== p && o.alive && samePoint(o.trail[0], p.trail[0]))
-    return collision ? { ...p, alive: false } : p
-  })
+  const players = state.players.map((player) =>
+    movePlayer(state, player, inputs[player.id])
+  )
 
-  const heads = players.filter((p) => p.alive).map((p) => p.trail[0])
-  const targets = state.targets.filter((t) => !heads.some((h) => samePoint(h, t)))
-
-  const next = withTargets({ ...state, players, targets, tick: state.tick + 1 }, random)
-
-  const status = players.some((p) => p.alive) ? 'running' : 'over'
-  return { ...next, status }
+  return {
+    ...state,
+    players,
+    tick: state.tick + 1
+  }
 }
+

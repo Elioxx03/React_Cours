@@ -22,10 +22,12 @@ export type Level = {
 /** Ce qu'il faut pour créer un joueur. */
 export type PlayerSetup = { readonly id: string; readonly name: string; readonly color: string }
 
-/** Un joueur en cours de partie. `trail[0]` est la tête. */
+/** Un joueur de Crystal Defense, avec sa position et ses points de vie. */
 export type Player = PlayerSetup & {
+  readonly position: Point
   readonly direction: Direction
-  readonly trail: readonly Point[]
+  readonly hp: number
+  readonly maxHp: number
   readonly alive: boolean
   readonly score: number
 }
