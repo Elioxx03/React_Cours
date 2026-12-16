@@ -43,6 +43,7 @@ export function useWebSocket(onMessage: (message: ServerMessage) => void) {
         else handleMessage(message)
       }
       socket.onclose = () => {
+         if (socketRef.current !== socket) return
         setStatus('closed')
         socketRef.current = null
         if (closedByUs) return

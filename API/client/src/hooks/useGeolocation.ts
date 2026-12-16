@@ -22,17 +22,60 @@ export function useGeolocation() {
   //             options : { enableHighAccuracy: false, maximumAge: 10_000, timeout: 15_000 }
   //   Et un effet qui appelle stop() au démontage (sinon le GPS reste sollicité).
   const stop = useCallback((): void => {
-    void watchId
-    setStatus('idle')
-  }, [])
+  if (watchId.current !== null) {
+    navigator.geolocation.clearWatch(watchId.current)
+    watchId.current = null
+  }
 
-  const start = useCallback((): void => {
+  setStatus('idle')
+}, [])
+
+const start = useCallback((): void => {
+  if (navigator.geolocation == null) {
     setStatus('unavailable')
-    setMessage('TODO : useGeolocation.start')
-    setPosition(null)
-  }, [])
+    setMessage('Géolocalisation indisponible')
+    return
+  }
 
-  useEffect(() => () => stop(), [stop])
+  setStatus('asking')
 
-  return { status, position, message, start, stop }
+  const onSuccess = ({ coords }: GeolocationPosition) => {
+    setStatus('watching')
+    setMessage(null)
+
+    setPosition({
+      lat: coords.latitude,
+      lon: coords.longitude,
+      accuracy: coords.accuracy
+    })
+  }
+
+  const onError = (error: GeolocationPositionError) => {
+    if (error.code === error.PERMISSION_DENIED) {
+      setStatus('denied')
+    } else {
+      setStatus('error')
+    }
+
+    setMessage(error.message)
+  }
+
+  watchId.current = navigator.geolocation.watchPosition(
+    onSuccess,
+    onError,
+    {
+      enableHighAccuracy: false,
+      maximumAge: 10_000,
+      timeout: 15_000
+    }
+  )
+}, [])
+
+
+
+
+useEffect(() => () => stop(), [stop])
+
+return { status, position, message, start, stop }
+
 }

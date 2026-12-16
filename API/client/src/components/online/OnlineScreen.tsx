@@ -22,16 +22,21 @@ export function OnlineScreen() {
   const { status, send } = useWebSocket(dispatch)
 
   // À chaque (re)connexion ouverte, on (re)joint la salle : après une coupure, le serveur nous a oubliés.
-  useEffect(() => {
-    if (status === 'open' && join !== null) send({ type: 'join', ...join })
-  }, [status, join, send])
+useEffect(() => {
+  if (status === 'open' && join !== null) {
+    console.log('JOIN ENVOYÉ :', join)
+    send({ type: 'join', ...join })
+  }
+}, [status, join, send])
 
   const turn = useCallback((direction: Direction) => send({ type: 'turn', direction }), [send])
   // ACTIVITÉ S10 (10 min) : publier la position au serveur : send({ type: 'position', position }).
   const share = useCallback((position: GeoPosition) => {
-    void position
-    void send
-  }, [send])
+  send({
+    type: 'position',
+    position: position
+  })
+}, [send])
 
   return (
     <>
