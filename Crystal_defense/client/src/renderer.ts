@@ -6,7 +6,7 @@ const COLORS = {
   background: '#141a2a',
   grid: '#1b2236',
   wall: '#3b4664',
-  target: '#ffd166',
+ crystal: '#38BDF8',
 }
 
 export function createRenderer(canvas: HTMLCanvasElement, state: GameState) {
@@ -41,17 +41,26 @@ export function createRenderer(canvas: HTMLCanvasElement, state: GameState) {
 
     level.walls.forEach((w) => rect(w, COLORS.wall, 0))
 
-    state.targets.forEach((t) => {
-      context.fillStyle = COLORS.target
-      context.beginPath()
-      context.arc(t.x * cell + cell / 2, t.y * cell + cell / 2, cell * 0.3, 0, Math.PI * 2)
-      context.fill()
-    })
+    
+
+    // Crystal Defense : affichage du cristal central.
+    const x = state.crystal.position.x * cell + cell / 2
+    const y = state.crystal.position.y * cell + cell / 2
+
+    context.fillStyle = COLORS.crystal
+    context.beginPath()
+    context.moveTo(x, y - cell / 2)
+    context.lineTo(x + cell / 2, y)
+    context.lineTo(x, y + cell / 2)
+    context.lineTo(x - cell / 2, y)
+    context.closePath()
+    context.fill()
+
 
     state.players.forEach((player) => {
       const alpha = player.alive ? 1 : 0.35
       context.globalAlpha = alpha
-      player.trail.forEach((p, i) => rect(p, player.color, i === 0 ? 1 : 3))
+      rect(player.position, player.color, 1)
       context.globalAlpha = 1
     })
   }
