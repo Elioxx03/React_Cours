@@ -2,8 +2,6 @@
 // Aucune ne modifie son argument ; chacune renvoie une nouvelle valeur.
 
 import {
-  BASE_LENGTH,
-  TARGET_COUNT,
   type Direction,
   type GameState,
   type Inputs,
@@ -13,19 +11,6 @@ import {
   type Point,
 } from './types.ts'
 
-/** Direction opposée : on ne peut pas faire demi‑tour sur place. */
-export function opposite(direction: Direction): Direction {
-  switch (direction) {
-    case 'up':
-      return 'down'
-    case 'down':
-      return 'up'
-    case 'left':
-      return 'right'
-    case 'right':
-      return 'left'
-  }
-}
 
 /** La case suivante à partir d'une tête et d'une direction. L'axe y pointe vers le bas. */
 export function nextHead(head: Point, direction: Direction): Point {
@@ -50,33 +35,12 @@ export function inside(level: Level, p: Point): boolean {
   return p.x >= 0 && p.y >= 0 && p.x < level.width && p.y < level.height
 }
 
+
 /** Une case est libre si elle est dans la grille et hors des murs. */
 export function isFree(state: GameState, p: Point): boolean {
   if (!inside(state.level, p)) return false
+
   return !state.level.walls.some((wall) => samePoint(wall, p))
-}
-
-/** Toutes les cases libres de la grille (hors cibles déjà posées). */
-export function freeCells(state: GameState): Point[] {
-  const { width, height } = state.level
-  return Array.from({ length: height }, (_, y) =>
-    Array.from({ length: width }, (_, x) => ({ x, y })),
-  )
-    .flat()
-    .filter((p) => isFree(state, p))
-    .filter((p) => !state.targets.some((t) => samePoint(t, p)))
-}
-
-/**
- * Ajoute une cible sur une case libre tirée au hasard.
- * `random` est injecté (et non `Math.random` en dur) pour que les tests et le serveur
- * puissent rejouer une partie à l'identique.
- */
-export function spawnTarget(state: GameState, random: () => number): GameState {
-  const cells = freeCells(state)
-  if (cells.length === 0) return state
-  const cell = cells[Math.floor(random() * cells.length)]
-  return { ...state, targets: [...state.targets, cell] }
 }
 
 
@@ -84,15 +48,15 @@ export function spawnTarget(state: GameState, random: () => number): GameState {
 export function movePlayer( /*PARTIE AVEC IA A EXPLIQUER DANS RAPPORT*/
   state: GameState,
   player: Player,
-  wanted: Direction | undefined
+  wanted: Direction | null | undefined
 ): Player {
-  if (!player.alive || wanted === undefined) {
+  if (!player.alive || wanted == null) {
     return player
   }
 
   const position = nextHead(player.position, wanted)
 
-  if (!inside(state.level, position)) {
+  if (!isFree(state, position)) {
     return player
   }
 
@@ -101,17 +65,6 @@ export function movePlayer( /*PARTIE AVEC IA A EXPLIQUER DANS RAPPORT*/
     direction: wanted,
     position
   }
-}
-
-/** Complète les cibles jusqu'à TARGET_COUNT (sans faire avancer personne). */
-export function withTargets(state: GameState, random: () => number): GameState {
-  let next = state
-  while (next.targets.length < TARGET_COUNT) {
-    const spawned = spawnTarget(next, random)
-    if (spawned === next) break // plus aucune case libre
-    next = spawned
-  }
-  return next
 }
 
 /** Crée l'état de départ : chaque joueur sur son point de départ, aucune cible. */

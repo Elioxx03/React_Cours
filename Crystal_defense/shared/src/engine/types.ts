@@ -52,7 +52,7 @@ export type GameState = {
 }
 
 /** Direction demandée par chaque joueur pour le prochain tick (clé = id du joueur). */
-export type Inputs = Readonly<Record<string, Direction | undefined>>
+export type Inputs = Readonly<Record<string, Direction |null| undefined>>
 
 /** Longueur de la trace sans cible ramassée. Chaque cible allonge la trace d'une case. */
 export const BASE_LENGTH = 4

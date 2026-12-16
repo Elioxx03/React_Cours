@@ -24,7 +24,7 @@ export type ClientMessage =
   | { readonly type: 'ready'; readonly ready: boolean }
   | { readonly type: 'cursor'; readonly x: number; readonly y: number }
   | { readonly type: 'start'; readonly levelFile: string }
-  | { readonly type: 'turn'; readonly direction: Direction }
+  | { readonly type: 'move'; readonly direction: Direction | null }
 
 const ROOM_CODE = /^[a-z0-9-]{1,16}$/
 const COLOR = /^#[0-9a-f]{6}$/i
@@ -62,8 +62,8 @@ export function parseClientMessage(raw: string): ClientMessage | null {
         : null
     case 'start':
       return typeof data.levelFile === 'string' ? { type: 'start', levelFile: data.levelFile } : null
-    case 'turn':
-      return isDirection(data.direction) ? { type: 'turn', direction: data.direction } : null
+    case 'move':
+  return data.direction === null || isDirection(data.direction)? { type: 'move', direction: data.direction }: null
     default:
       return null
   }
@@ -88,6 +88,18 @@ function isPresence(value: unknown): value is Presence {
     typeof value.name === 'string' &&
     typeof value.color === 'string' &&
     typeof value.ready === 'boolean'
+  )
+}
+
+function isCrystal(value:unknown):boolean{ /*inspiré de isPresence*/
+  if(!isRecord(value)) return false
+  if(!isRecord(value.position)) return false
+
+  return(
+    typeof value.position.x === 'number' &&
+    typeof value.position.y === 'number' &&
+    typeof value.hp === 'number' &&
+    typeof value.maxHp === 'number'
   )
 }
 
@@ -123,7 +135,7 @@ export function parseServerMessage(raw: string): ServerMessage | null {
     }
     case 'state':
     case 'over':
-      return isRecord(data.state) && Array.isArray(data.state.players) && isRecord(data.state.level)
+      return isRecord(data.state) && Array.isArray(data.state.players) && isRecord(data.state.level)&&isCrystal(data.state.crystal)
         ? { type: data.type, state: data.state as unknown as GameState }
         : null
     case 'error':

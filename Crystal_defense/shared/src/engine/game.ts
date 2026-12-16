@@ -2,7 +2,7 @@
 // C'est la seule partie du moteur qui connaît le temps ; elle ne connaît toujours pas le DOM.
 
 import { Emitter } from './emitter.ts'
-import { createState, step, withTargets } from './rules.ts'
+import { createState, step } from './rules.ts'
 import type { Direction, GameState, Level, PlayerSetup } from './types.ts'
 
 export type GameEvents = {
@@ -72,7 +72,7 @@ export class Game {
   /** (Re)démarre une partie depuis le début. */
   start(): void {
     this.stop()
-    this.state = withTargets({ ...createState(this.level, this.setups), status: 'running' }, this.random)
+    this.state = {...createState(this.level, this.setups), status: 'running'}
     this.inputs = {}
     this.previous = 0
     this.accumulator = 0
