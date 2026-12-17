@@ -23,7 +23,7 @@ export function OnlineScreen() {
     if (status === 'open' && join !== null) send({ type: 'join', ...join })
   }, [status, join, send])
 
-  const turn = useCallback((direction: Direction) => send({ type: 'turn', direction }), [send])
+  const move = useCallback((direction: Direction | null) => send({ type: 'move', direction }), [send])
 
   return (
     <>
@@ -59,7 +59,7 @@ export function OnlineScreen() {
       )}
 
       {join !== null && online.phase === 'playing' && online.state !== null && (
-        <OnlineGame state={online.state} you={online.you} onTurn={turn} />
+        <OnlineGame state={online.state} you={online.you} onMove={move} />
       )}
 
       {join !== null && online.phase === 'over' && online.state !== null && (

@@ -6,9 +6,9 @@ import type { Direction, GameState } from '../../../../shared/src/engine/types.t
 import { ARROWS, WASD, bindKeyboard } from '../../input.ts'
 import { createRenderer } from '../../renderer.ts'
 
-type Props = { readonly state: GameState; readonly you: string | null; readonly onTurn: (direction: Direction) => void }
+type Props = { readonly state: GameState; readonly you: string | null; readonly onMove: (direction: Direction | null) => void }
 
-export function OnlineGame({ state, you, onTurn }: Props) {
+export function OnlineGame({ state, you, onMove }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const drawRef = useRef<((state: GameState) => void) | null>(null)
 
@@ -27,12 +27,13 @@ export function OnlineGame({ state, you, onTurn }: Props) {
 }, [state])
 
 useEffect(() => {
-  const a = bindKeyboard(onTurn, ARROWS)
+    const stopKeyboard = bindKeyboard(onMove, ARROWS)
+
 
   return () => {
-    a()
+    stopKeyboard()
   }
-}, [onTurn])
+}, [onMove])
 
   // ACTIVITÉ S9 :
   //   1. Un effet dépendant de [state.level] : créer le renderer (createRenderer(canvas, state)) dans drawRef.current
@@ -45,7 +46,7 @@ useEffect(() => {
   void bindKeyboard
   void ARROWS
   void WASD
-  void onTurn
+  void onMove
 
   return (
     <section className="panel">
